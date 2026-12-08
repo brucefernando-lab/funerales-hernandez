@@ -199,7 +199,7 @@ export const INITIAL_USERS: User[] = [
     email: 'mariano.delacruz@funeraleshernandez.com',
     role: 'asesor',
     branch: 'sucursal_1',
-    active: true,
+    active: false,
     phone: 'CUGM920825AA6',
     hireDate: '2026-01-01',
     targetDailyContacts: 20,

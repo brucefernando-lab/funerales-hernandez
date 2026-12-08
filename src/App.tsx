@@ -7,6 +7,7 @@ import { CotizadorView } from './views/CotizadorView';
 import { TasksView } from './views/TasksView';
 import { MetricsView } from './views/MetricsView';
 import { ContactsView } from './views/ContactsView';
+import { CursosView } from './views/CursosView';
 import { AdminView } from './views/AdminView';
 import { AdvisorLoginView } from './views/AdvisorLoginView';
 import { ModalQuickCapture, InitialPackageData } from './components/ModalQuickCapture';
@@ -58,13 +59,21 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('fh_storage_change', handleStorageChange);
   }, []);
 
-  // Sync current user with session storage for advisor or admin
+  // Sync current user with session storage for advisor or admin, and force logout if deactivated
   useEffect(() => {
+    if (allUsers.length === 0) return;
+
     if (isAdminAuthenticated) {
       const adminSessionId = sessionStorage.getItem('fh_admin_session');
       if (adminSessionId) {
         const admin = allUsers.find(u => u.id === adminSessionId);
-        if (admin && currentUser.id !== adminSessionId) {
+        if (!admin || !admin.active) {
+          sessionStorage.removeItem('fh_admin_auth');
+          sessionStorage.removeItem('fh_admin_session');
+          setIsAdminAuthenticated(false);
+          return;
+        }
+        if (currentUser.id !== adminSessionId) {
           switchDemoUser(adminSessionId);
         }
       }
@@ -74,7 +83,12 @@ export const App: React.FC = () => {
     const advisorSessionId = sessionStorage.getItem('fh_advisor_session');
     if (advisorSessionId) {
       const adv = allUsers.find(u => u.id === advisorSessionId);
-      if (adv && currentUser.id !== advisorSessionId) {
+      if (!adv || !adv.active) {
+        sessionStorage.removeItem('fh_advisor_session');
+        setIsAdvisorLoggedIn(false);
+        return;
+      }
+      if (currentUser.id !== advisorSessionId) {
         switchDemoUser(advisorSessionId);
       }
     }
@@ -180,7 +194,7 @@ export const App: React.FC = () => {
         
         <Header 
           onLogout={handleLogout}
-          activeTab={activeTab === 'cotizador' ? 'cotizador' : activeTab === 'metricas' ? 'metricas' : 'admin'}
+          activeTab={activeTab === 'cotizador' ? 'cotizador' : activeTab === 'metricas' ? 'metricas' : activeTab === 'cursos' ? 'cursos' : 'admin'}
           onTabChange={(tab) => setActiveTab(tab)}
           isExecutivePortal={true}
           onOpenQuickCapture={() => handleOpenQuickCapture()}
@@ -216,6 +230,11 @@ export const App: React.FC = () => {
               sales={sales}
               isExecutive={true}
             />
+          ) : activeTab === 'cursos' ? (
+            <CursosView
+              isExecutive={true}
+              onShowToast={showToast}
+            />
           ) : (
             <AdminView
               activities={activities}
@@ -229,7 +248,7 @@ export const App: React.FC = () => {
 
         {/* Mobile Navigation for Executive Portal */}
         <BottomNav
-          activeTab={activeTab === 'cotizador' ? 'cotizador' : activeTab === 'metricas' ? 'metricas' : 'admin'}
+          activeTab={activeTab === 'cotizador' ? 'cotizador' : activeTab === 'metricas' ? 'metricas' : activeTab === 'cursos' ? 'cursos' : 'admin'}
           onTabChange={(tab) => setActiveTab(tab)}
           onOpenQuickCapture={() => handleOpenQuickCapture()}
           pendingTasksCount={0}
@@ -342,6 +361,13 @@ export const App: React.FC = () => {
             contacts={contacts}
             onOpenQuickCaptureWithContact={(c) => handleOpenQuickCapture(c)}
             onOpenNewCapture={() => handleOpenQuickCapture()}
+          />
+        )}
+
+        {activeTab === 'cursos' && (
+          <CursosView
+            isExecutive={false}
+            onShowToast={showToast}
           />
         )}
       </main>
